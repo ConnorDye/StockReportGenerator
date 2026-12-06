@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: StockReportGenerator
+  datasource:
+    url: jdbc:postgresql://localhost:5432/pdfdb
+    username: pdf
+    password: pdf
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  activemq:
+    broker-url: tcp://localhost:61616
+    user: admin
+    password: admin
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+app:
+  queue:
+    pdf-jobs: pdf-jobs

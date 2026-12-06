@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pdfdb
+      POSTGRES_USER: pdf
+      POSTGRES_PASSWORD: pdf
+    ports:
+      - "5432:5432"
+
+  activemq:
+    image: apache/activemq-classic:5.18.3   # swap for any ActiveMQ Classic tag you prefer
+    environment:
+      ACTIVEMQ_CONNECTION_USER: admin
+      ACTIVEMQ_CONNECTION_PASSWORD: admin
+    ports:
+      - "61616:61616"   # OpenWire (the app connects here)
+      - "8161:8161"     # web console: http://localhost:8161  (admin/admin)
