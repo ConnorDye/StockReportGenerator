@@ -1,4 +1,4 @@
-package com.connor.stockreportgenerator.messaging.job;
+package com.connor.stockreportgenerator.messaging;
 
 import com.connor.stockreportgenerator.dto.ValueMetricReportJobMessage;
 import com.connor.stockreportgenerator.model.OutboxMessage;
@@ -11,7 +11,6 @@ import org.springframework.jms.JmsException;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;

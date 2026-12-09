@@ -1,5 +1,6 @@
-package com.connor.stockreportgenerator.messaging;
+package com.connor.stockreportgenerator.service;
 
+import com.connor.stockreportgenerator.messaging.ValueMetricJobPublisher;
 import com.connor.stockreportgenerator.model.ValueMetricJobCreatedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ public class ValueMetricJobAfterCommitListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onJobCommit(ValueMetricJobCreatedEvent event) {
+
         try {
             sender.sendOne(event.outbox().getId(), event.message());
         } catch (Exception e) {

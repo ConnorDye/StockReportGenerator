@@ -13,6 +13,11 @@ import java.util.logging.Logger;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    @ExceptionHandler(InvalidCIKException.class)
+    ProblemDetail badCIK(InvalidCIKException ex){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(InvalidPdfException.class)
     ProblemDetail invalidPdf(InvalidPdfException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());

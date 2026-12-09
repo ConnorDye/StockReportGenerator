@@ -1,7 +1,12 @@
 package com.connor.stockreportgenerator.dto;
 
-import java.util.List;
-import java.util.UUID;
 
-public record ValueMetricReportRequest(List<UUID> reportIdentifiers) {
+/**
+ * CIK is the SEC unique identifier for a company. The SEC provides APIs to access financial metrics
+ * given the CIK.
+ * For example, https://data.sec.gov/api/xbrl/companyconcept/CIK0000064803/us-gaap/EarningsPerShareDiluted.json
+ * where CVS CIK=CIK0000064803 will give you earnings per share for each period.
+ * @param CIK
+ */
+public record ValueMetricReportRequest(String CIK) {
 }

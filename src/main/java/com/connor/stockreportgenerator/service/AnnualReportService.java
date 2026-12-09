@@ -34,8 +34,12 @@ public class AnnualReportService {
                 .orElseThrow(() -> new ReportNotFoundException(id));
     }
 
-    public List<AnnualReportMetadata> getAnnualReportsByIds(List<UUID> ids) {
+    public List<AnnualReportMetadata> getAnnualReportMetadataByIds(List<UUID> ids) {
         return metadataRepository.findAllById(ids);
+    }
+
+    public List<AnnualReportContent> getAnnualReportContentByIds(List<UUID> ids) {
+        return contentRepository.findAllById(ids);
     }
 
     @Transactional

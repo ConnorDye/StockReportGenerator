@@ -39,9 +39,8 @@ public class ValueMetricReportJob {
     @Column(length = 500)
     private String errorMessage;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "annual_report_ids", nullable = false, columnDefinition = "uuid[]")
-    private List<UUID> annualReportIds;
+    @Column(name = "cik", nullable = false, length = 10)
+    private String cik;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -54,7 +53,10 @@ public class ValueMetricReportJob {
 
 
 
-    public ValueMetricReportJob(ValueMetricReportType reportType, String userIdentifier, List<UUID> uuids) {
+    public ValueMetricReportJob(ValueMetricReportType reportType, String userIdentifier, String cik) {
+        this.reportType = reportType;
+        this.userIdentifier = userIdentifier;
+        this.cik = cik;
     }
 
     @PrePersist

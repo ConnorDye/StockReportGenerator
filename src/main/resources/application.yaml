@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: dev
   application:
     name: StockReportGenerator
   datasource:
@@ -20,4 +22,6 @@ spring:
 
 app:
   queue:
-    pdf-jobs: pdf-jobs
+    value-metric-report: value-metric-report
+  sec:
+    user-agent: Connor your@email.com

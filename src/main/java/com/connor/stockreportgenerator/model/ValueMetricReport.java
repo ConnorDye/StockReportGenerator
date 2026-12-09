@@ -1,12 +1,15 @@
 package com.connor.stockreportgenerator.model;
 
 import jakarta.persistence.*;
+import lombok.Builder;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@Builder
 public class ValueMetricReport {
 
     @Id
@@ -17,20 +20,16 @@ public class ValueMetricReport {
     private ValueMetricReportType type;
 
     @Column
-    private String priceToEarnings10YearAverage;
+    private BigDecimal earningsPerShareTenYearAverage;
 
-
-
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "job_id", nullable = false, unique = true, updatable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "job_id",
+            referencedColumnName = "jobIdentifier",   // the @Id field name on ValueMetricReportJob
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = "fk_report_job"))
     private ValueMetricReportJob job;
 
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "value_metric_report_source",
-            joinColumns = @JoinColumn(name = "value_metric_report_id"),
-            inverseJoinColumns = @JoinColumn(name = "annual_report_metadata_id")
-    )
-    private Set<AnnualReportMetadata> sourceAnnualReports = new HashSet<>();
 }

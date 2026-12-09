@@ -37,7 +37,7 @@ public class ValueMetricReportJobService {
 
 
     public ValueMetricReportJobService(ValueMetricReportJobRepository jobs,
-                                       @Value("${app.queue.pdf-jobs}") String queue,
+                                       @Value("${app.queue.value-metric-report}") String queue,
                                        ObjectMapper mapper, OutboxMessageRepository outbox, ApplicationEventPublisher events) {
         this.jobs = jobs;
         this.queue = queue;
@@ -71,16 +71,16 @@ public class ValueMetricReportJobService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ValueMetricReportJob save(ValueMetricReportJob job) {
         ValueMetricReportJob saved = jobs.save(job);
-        ValueMetricReportJobMessage message = new ValueMetricReportJobMessage(
+        ValueMetricReportJobMessage reportMessage = new ValueMetricReportJobMessage(
                 saved.getJobIdentifier(),
-                saved.getAnnualReportIds(),
+                saved.getCik(),
                 saved.getReportType(),
                 saved.getUserIdentifier(),
                 saved.getCreatedAt());
 
-        outbox.save(new OutboxMessage(
-                saved.getJobIdentifier(), queue, mapper.writeValueAsString(message)));
-        events.publishEvent(new ValueMetricJobCreatedEvent(message));
+        OutboxMessage outboxMessage = outbox.save(new OutboxMessage(
+                saved.getJobIdentifier(), queue, mapper.writeValueAsString(reportMessage)));
+        events.publishEvent(new ValueMetricJobCreatedEvent(outboxMessage, reportMessage));
         return saved;
     }
 
