@@ -46,7 +46,9 @@ public class OutboxRelayScheduledPublisher {
     @Transactional
     public void relay() {
         List<OutboxMessage> batch = outbox.lockNextBatch(50);
-        if (batch.isEmpty()) return;
+        if (batch.isEmpty()) {
+            return;
+        }
 
 
 
