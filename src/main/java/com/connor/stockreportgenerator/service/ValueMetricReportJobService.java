@@ -46,18 +46,18 @@ public class ValueMetricReportJobService {
         this.events = events;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void markQueued(UUID jobId) {
         jobs.markQueued(jobId, Instant.now());
     }
 
     /** @return true if this caller now owns the job; false if it is already running or done. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public boolean claim(UUID jobId) {
         return jobs.claim(jobId, Instant.now(), CLAIMABLE) == 1;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void markCompleted(UUID jobId) {
         jobs.markCompleted(jobId, Instant.now());
     }
@@ -80,6 +80,9 @@ public class ValueMetricReportJobService {
 
         OutboxMessage outboxMessage = outbox.save(new OutboxMessage(
                 saved.getJobIdentifier(), queue, mapper.writeValueAsString(reportMessage)));
+
+        //@TransactionalEventListener (default AFTER_COMMIT): Spring holds the event until the transaction commits successfully, then delivers it.
+        // If either save fails, or the commit fails, the event is dropped.
         events.publishEvent(new ValueMetricJobCreatedEvent(outboxMessage, reportMessage));
         return saved;
     }

@@ -1,6 +1,5 @@
 package com.connor.stockreportgenerator.client.sec;
 
-import com.connor.stockreportgenerator.client.sec.dto.CompanyConcept;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -28,10 +27,11 @@ public class EarningsPerShareExtractor {
      */
     private static final String UNIT = "USD/shares";
     private static final int YEARS = 10;
+    public static final String ANNUAL_REPORT_FILE_IDENTIFIER = "10-K";
 
     private final SecEdgarClient secClient;
 
-    public BigDecimal tenYearAverage(String cik) {
+    public BigDecimal tenYearAverage(String cik) throws IllegalStateException{
         // fiscal period end date -> annual EPS (earlier tags take priority)
         Map<LocalDate, BigDecimal> annualEps = new HashMap<>();
 
@@ -43,7 +43,7 @@ public class EarningsPerShareExtractor {
         }
 
         if (annualEps.isEmpty()) {
-            throw new IllegalStateException("No annual EPS found for CIK " + cik);
+            throw new MetricNotFoundException("No annual EPS found for CIK " + cik);
         }
 
         List<BigDecimal> lastTen = annualEps.entrySet().stream()
@@ -68,7 +68,7 @@ public class EarningsPerShareExtractor {
      */
     private Map<LocalDate, CompanyConcept.Fact> latestAnnualFactPerPeriod(List<CompanyConcept.Fact> facts) {
         return facts.stream()
-                .filter(f -> f.form() != null && f.form().startsWith("10-K"))
+                .filter(f -> f.form() != null && f.form().startsWith(ANNUAL_REPORT_FILE_IDENTIFIER))
                 .filter(f -> f.start() != null && f.end() != null && f.val() != null)
                 .filter(f -> {
                     long days = ChronoUnit.DAYS.between(f.start(), f.end());

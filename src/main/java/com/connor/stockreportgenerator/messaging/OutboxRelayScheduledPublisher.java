@@ -15,28 +15,32 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+
+/**
+ * Transactional Outbox guarantees an at-least once delivery. Note that duplicate messages can be sent in the following case:
+ * 1. Publisher reads unsent outbox row (or gets the after-commit event)
+ * 2. jms.convertAndSend(...)          → broker accepts the message
+ * 3. outbox.markSent(id)              → (DUPLICATE POTENTIAL HERE) app crashes / DB blip / timeout here
+ * 4. Row is still "unsent"
+ * 5. Poller picks it up again → sends it a second time
+ */
 
 @Component
 public class OutboxRelayScheduledPublisher {
 
-    private static final Logger log = LoggerFactory.getLogger(OutboxRelayScheduledPublisher.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OutboxRelayScheduledPublisher.class);
 
     private final OutboxMessageRepository outbox;
-    private final ValueMetricReportJobRepository jobs;
     private final JmsTemplate jms;
     private final ObjectMapper mapper;
 
-    public OutboxRelayScheduledPublisher(OutboxMessageRepository outbox, ValueMetricReportJobRepository jobs, JmsTemplate jms, ObjectMapper mapper) {
+    public OutboxRelayScheduledPublisher(OutboxMessageRepository outbox, JmsTemplate jms, ObjectMapper mapper) {
         this.outbox = outbox;
-        this.jobs = jobs;
         this.jms = jms;
         this.mapper = mapper;
     }
 
-    // constructor omitted
 
     @Scheduled(fixedDelay = 1000)
     @Transactional
@@ -44,25 +48,21 @@ public class OutboxRelayScheduledPublisher {
         List<OutboxMessage> batch = outbox.lockNextBatch(50);
         if (batch.isEmpty()) return;
 
-        List<UUID> sentIds = new ArrayList<>();
-        List<UUID> jobIds = new ArrayList<>();
+
 
         for (OutboxMessage m : batch) {
             try {
-                var message = mapper.readValue(m.getPayload(), ValueMetricReportJobMessage.class);
-                jms.convertAndSend(m.getDestination(), message);   // your JSON converter
-                sentIds.add(m.getId());
-                jobIds.add(m.getAggregateId());
+                ValueMetricReportJobMessage message = mapper.readValue(m.getPayload(), ValueMetricReportJobMessage.class);
+                jms.convertAndSend(m.getDestination(), message);
+                Instant now = Instant.now();
+                outbox.markSent(List.of(m.getId()), now);
             } catch (JmsException e) {
-                log.warn("Broker unavailable; {} rows will retry next tick", batch.size() - sentIds.size(), e);
+                LOGGER.error("Could not send {} with identifier: {}", OutboxMessage.class.getName(), m.getId());
                 break;
             }
         }
 
-        if (sentIds.isEmpty()) return;
-        Instant now = Instant.now();
-        outbox.markSent(sentIds, now);
-        jobIds.forEach(id -> jobs.markQueued(id, now));   // conditional on RECEIVED, so it's a no-op if already claimed
+
     }
 
 

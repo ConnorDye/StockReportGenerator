@@ -1,4 +1,4 @@
-package com.connor.stockreportgenerator.client.sec.dto;
+package com.connor.stockreportgenerator.client.sec;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

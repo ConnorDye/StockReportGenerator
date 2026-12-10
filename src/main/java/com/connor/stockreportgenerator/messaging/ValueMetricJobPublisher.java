@@ -27,6 +27,15 @@ public class ValueMetricJobPublisher {
         this.jms = jms;
     }
 
+    /**
+     * 1. Publisher reads unsent outbox row (or gets the after-commit event)
+     * 2. jms.convertAndSend(...)          → broker accepts the message ✅
+     * 3. outbox.markSent(id)              → ❌ app crashes / DB blip / timeout here
+     * 4. Row is still "unsent"
+     * 5. Poller picks it up again → sends it a second time
+     * @param outboxId
+     * @param message
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void sendOne(UUID outboxId, ValueMetricReportJobMessage message) {
         outbox.lockUnsentById(outboxId).ifPresent(m -> {

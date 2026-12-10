@@ -1,6 +1,5 @@
 package com.connor.stockreportgenerator.client.sec;
 
-import com.connor.stockreportgenerator.client.sec.dto.CompanyConcept;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
