@@ -19,6 +19,9 @@ public class EarningsPerShareExtractorTest {
     private static final LocalDate BEGINNING_2008 = END_2008.minusDays(365);
     private static final LocalDate BEGINNING_2009 = END_2009.minusDays(365);
 
+    private final static EarningsPerShareExtractor extractor = new EarningsPerShareExtractor(null);
+    public static final String ANNUAL_REPORT_AMENDMENT_FORM_IDENTIFIER = "10-K/A";
+
 
     /** Full-year 10-K fact with an explicit filing date as 10-K facts repeat*/
     private static CompanyConcept.Fact createFactForAnnualReport(LocalDate start, LocalDate end,
@@ -40,7 +43,6 @@ public class EarningsPerShareExtractorTest {
 
     @Test
     void excludesFormsThatAreNot10K() {
-        EarningsPerShareExtractor extractor = new EarningsPerShareExtractor(null);
         CompanyConcept.Fact tenQ = createFactForQuarterlyReport(BEGINNING_2008, BigDecimal.ONE);
         CompanyConcept.Fact tenK = createFactForAnnualReport(BEGINNING_2008, END_2008, BigDecimal.TEN, END_2008);
 
@@ -52,7 +54,6 @@ public class EarningsPerShareExtractorTest {
 
     @Test
     void duplicateAnnualReportFactForSamePeriodKeepMostRecentlyFiled() {
-        EarningsPerShareExtractor extractor = new EarningsPerShareExtractor(null);
         CompanyConcept.Fact original = createFactForAnnualReport(
                 BEGINNING_2008, END_2008, new BigDecimal("2.18"), END_2008);
 
@@ -62,6 +63,39 @@ public class EarningsPerShareExtractorTest {
         Map<LocalDate, CompanyConcept.Fact> result = extractor.latestAnnualFactPerPeriod(List.of(original, adjustedForStockSplit));
 
         assertEquals(1, result.size());
+        //Note - our map holds our end date not the filing date
         assertSame(adjustedForStockSplit, result.get(END_2008));
+    }
+
+    @Test
+    void includes10KAmendments() {
+        // startsWith("10-K") also matches 10-K/A, which is usually the intent
+        CompanyConcept.Fact amendment = createFact(BEGINNING_2008, END_2008, BigDecimal.valueOf(2.18), ANNUAL_REPORT_AMENDMENT_FORM_IDENTIFIER, LocalDate.of(2009, 6, 1));
+
+        Map<LocalDate, CompanyConcept.Fact> result = extractor.latestAnnualFactPerPeriod(List.of(amendment));
+
+        assertSame(amendment, result.get(END_2008));
+    }
+
+    @Test
+    void excludesQuarterlyPeriodsInsideA10K() {
+        CompanyConcept.Fact quarter = new CompanyConcept.Fact(
+                LocalDate.of(2008, 10, 1), END_2008, new BigDecimal("0.50"),
+                TEN_K, LocalDate.of(2009, 2, 26));
+        Map<LocalDate, CompanyConcept.Fact> result = extractor.latestAnnualFactPerPeriod(List.of(quarter));
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void dropsFactsWithNullFields() {
+        LocalDate filed = LocalDate.of(2009, 2, 26);
+        CompanyConcept.Fact nullForm = new CompanyConcept.Fact(END_2008.minusDays(365), END_2008, BigDecimal.ONE, null, filed);
+        CompanyConcept.Fact nullStart = new CompanyConcept.Fact(null, END_2008, BigDecimal.ONE, "10-K", filed);
+        CompanyConcept.Fact nullEnd = new CompanyConcept.Fact(END_2008.minusDays(365), null, BigDecimal.ONE, "10-K", filed);
+        CompanyConcept.Fact nullVal = new CompanyConcept.Fact(END_2008.minusDays(365), END_2008, null, "10-K", filed);
+
+        Map<LocalDate, CompanyConcept.Fact> result = extractor.latestAnnualFactPerPeriod(List.of(nullForm, nullStart, nullEnd, nullVal));
+
+        assertTrue(result.isEmpty(), "Extractor should drop bad SEC Edgar data.");
     }
 }

@@ -8,9 +8,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -27,7 +25,9 @@ public class EarningsPerShareExtractor {
      */
     private static final String UNIT = "USD/shares";
     private static final int YEARS = 10;
-    public static final String ANNUAL_REPORT_FILE_IDENTIFIER = "10-K";
+    private static final String ANNUAL_REPORT_FILE_IDENTIFIER = "10-K";
+    private static final String ANNUAL_REPORT_FILE_AMENDMENT_FORM_IDENTIFIER = "10-K/A";
+    private static final Set<String> ANNUAL_REPORT_FORM_IDENTIFIERS = new HashSet<>(List.of(ANNUAL_REPORT_FILE_IDENTIFIER, ANNUAL_REPORT_FILE_AMENDMENT_FORM_IDENTIFIER));
 
     /**
      * Fiscal years aren't always 365 days:
@@ -80,9 +80,10 @@ public class EarningsPerShareExtractor {
      * Keeping the most recent filing for each period gives you the most current, split-adjusted number
      * which is what you want when averaging EPS over ten years. The .collect(...(a, b) -> a.filed().isAfter(b.filed()) ? a : b)) merge function does this:
      */
+
      Map<LocalDate, CompanyConcept.Fact> latestAnnualFactPerPeriod(List<CompanyConcept.Fact> facts) {
         return facts.stream()
-                .filter(f -> f.form() != null && f.form().startsWith(ANNUAL_REPORT_FILE_IDENTIFIER)) // filter for 10-K since SEC API also reports 10-Q
+                .filter(f -> f.form() != null && ANNUAL_REPORT_FORM_IDENTIFIERS.contains(f.form()))  // filter for 10-K since SEC API also reports 10-Q
                 .filter(f -> f.start() != null && f.end() != null && f.val() != null)                // filter any bad data that does not contain a start or end filing date
                 .filter(f -> {
                     // 52/53-week fiscal year tolerance window
