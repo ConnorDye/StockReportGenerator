@@ -29,6 +29,15 @@ public class EarningsPerShareExtractor {
     private static final int YEARS = 10;
     public static final String ANNUAL_REPORT_FILE_IDENTIFIER = "10-K";
 
+    /**
+     * Fiscal years aren't always 365 days:
+     * 52/53-week fiscal years. Many companies retailers especially end their year on a particular weekday, such as the last Saturday of January. Their years are 364 days most of the time and 371 in a "53-week" year.
+     * Leap years add a day.
+     * Start and end dates are sometimes off by a day or two.
+     */
+    public static final int FISCAL_YEAR_MIN_WINDOW = 350;
+    public static final int FISCAL_YEAR_MAX_WINDOW = 380;
+
     private final SecEdgarClient secClient;
 
     public BigDecimal tenYearAverage(String cik) throws IllegalStateException{
@@ -63,20 +72,26 @@ public class EarningsPerShareExtractor {
     }
 
     /**
-     * Keeps only full-year facts from 10-K filings. Each 10-K repeats prior years,
-     * so the same period appears in several filings; keep the most recently filed.
+     * The income statement in a 10-K covers three fiscal years: the current year and the two prior years.
+     * The SEC API returns every fact from every filing and doesn't deduplicate.
+     * This requires we account for these duplications which the .collect(...) case does below
+     * =============================
+     * Later filings may restate figures, or adjust per-share numbers retroactively (e.g. stock splits).
+     * Keeping the most recent filing for each period gives you the most current, split-adjusted number
+     * which is what you want when averaging EPS over ten years. The .collect(...(a, b) -> a.filed().isAfter(b.filed()) ? a : b)) merge function does this:
      */
-    private Map<LocalDate, CompanyConcept.Fact> latestAnnualFactPerPeriod(List<CompanyConcept.Fact> facts) {
+     Map<LocalDate, CompanyConcept.Fact> latestAnnualFactPerPeriod(List<CompanyConcept.Fact> facts) {
         return facts.stream()
-                .filter(f -> f.form() != null && f.form().startsWith(ANNUAL_REPORT_FILE_IDENTIFIER))
-                .filter(f -> f.start() != null && f.end() != null && f.val() != null)
+                .filter(f -> f.form() != null && f.form().startsWith(ANNUAL_REPORT_FILE_IDENTIFIER)) // filter for 10-K since SEC API also reports 10-Q
+                .filter(f -> f.start() != null && f.end() != null && f.val() != null)                // filter any bad data that does not contain a start or end filing date
                 .filter(f -> {
-                    long days = ChronoUnit.DAYS.between(f.start(), f.end());
-                    return days >= 350 && days <= 380; // 52/53-week years included
+                    // 52/53-week fiscal year tolerance window
+                    long days = ChronoUnit.DAYS.between(f.start(), f.end());                              // a 10-K can contain periods other than just a year
+                    return days >= FISCAL_YEAR_MIN_WINDOW && days <= FISCAL_YEAR_MAX_WINDOW;              // (e.g. start=2008-10-01 and end=2008-12-31)
                 })
                 .collect(Collectors.toMap(
-                        CompanyConcept.Fact::end,
-                        Function.identity(),
+                        CompanyConcept.Fact::end,                                                        //Deduplication - turns the filtered stream of facts into a Map<LocalDate, Fact>, with one entry per fiscal period end date.
+                        Function.identity(),                                                             //When two facts share the same end date, it keeps the one filed most recently.
                         (a, b) -> a.filed().isAfter(b.filed()) ? a : b));
     }
 }

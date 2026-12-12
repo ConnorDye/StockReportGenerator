@@ -41,6 +41,10 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CompanyConcept(Map<String, List<Fact>> units) {
 
+    /**
+     * An XBRL fact is a single, machine-readable piece of business or financial data—such as total revenue, net income, or shares outstanding—inside an XBRL report or filing.
+     * Fact is a common XBRL naming convention.
+    */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Fact(LocalDate start, LocalDate end, BigDecimal val,
                        String form, LocalDate filed) {}
