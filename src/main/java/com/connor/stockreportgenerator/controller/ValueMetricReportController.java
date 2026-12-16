@@ -63,10 +63,12 @@ public class ValueMetricReportController {
     }
 
 
-    @GetMapping("/{id}")
+    @GetMapping("/status/{id}")
     public ValueMetricReportJobResponse valueMetricReportStatus(@PathVariable UUID id) {
         return jobs.findById(id)
                 .map(ValueMetricReportJobResponse::from)
                 .orElseThrow(() -> new JobNotFoundException(id));
     }
+
+
 }

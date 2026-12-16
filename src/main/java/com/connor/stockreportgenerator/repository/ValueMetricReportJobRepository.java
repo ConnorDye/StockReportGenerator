@@ -29,11 +29,30 @@ public interface ValueMetricReportJobRepository extends JpaRepository<ValueMetri
     @Modifying(clearAutomatically = true)
     @Query("update ValueMetricReportJob j set j.status = ValueMetricReportJobStatus.PROCESSING, " +
             "j.startedAt = :now, j.attempts = j.attempts + 1, j.errorMessage = null " +
-            "where j.jobIdentifier = :id and j.status in :allowed")
-    int claim(@Param("id") UUID id, @Param("now") Instant now,
+            "where j.jobIdentifier = :id " +
+            "and (j.status in :allowed " +
+            "     or (j.status = ValueMetricReportJobStatus.PROCESSING " +
+            "         and j.startedAt < :orphanedJobIfStartedBefore " +
+            "         and j.attempts < :maxAttempts))")
+    int claim(@Param("id") UUID id,
+              @Param("now") Instant now,
+              @Param("orphanedJobIfStartedBefore") Instant orphanedJobIfStartedBefore,
+              @Param("maxAttempts") int maxAttempts,
               @Param("allowed") Collection<ValueMetricReportJobStatus> allowed);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying
+    @Query("update ValueMetricReportJob j set j.status = ValueMetricReportJobStatus.QUEUED " +
+            "where j.jobIdentifier = :id and j.status = ValueMetricReportJobStatus.PROCESSING")
+    int releaseClaim(@Param("id") UUID id);
+
+    /** Without a flushAutomatically = true, reports aren't saved when clearAutomatically runs
+     * 1. reports.save(report)      -> INSERT queued in memory (no SQL sent)
+     * 2. markCompleted() starts     -> Hibernate decides whether to flush first
+     * 3. the bulk UPDATE runs       -> SQL sent: the job row changes
+     * 4. clearAutomatically fires   -> persistence context emptied, queued INSERT discarded
+     * 5. method returns, commit     -> only the UPDATE is committed
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ValueMetricReportJob j set j.status = ValueMetricReportJobStatus.COMPLETED, " +
             "j.completedAt = :now where j.jobIdentifier = :id")
     int markCompleted(@Param("id") UUID id, @Param("now") Instant now);

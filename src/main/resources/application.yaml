@@ -23,5 +23,10 @@ spring:
 app:
   queue:
     value-metric-report: value-metric-report
+    dead-letter-queue: ActiveMQ.DLQ
   sec:
     user-agent: Connor your@email.com
+  jms:
+    max-redeliveries: 5
+  job:
+    lease: 30s

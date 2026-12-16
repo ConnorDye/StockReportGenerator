@@ -11,22 +11,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 public class EarningsPerShareExtractorTest {
-    private static final String TEN_K = "10-K";
-    private static final String TEN_Q = "10-Q";
+    private final static EarningsPerShareExtractor extractor = new EarningsPerShareExtractor(null);
+    private final static String ANNUAL_REPORT_AMENDMENT_FORM_IDENTIFIER = "10-K/A";
+    private final static String ANNUAL_REPORT_FORM_IDENTIFIER = "10-K";
+    private static final String QUARTERLY_REPORT_FORM_IDENTIFIER = "10-Q";
 
     private static final LocalDate END_2008 = LocalDate.of(2008, 12, 31);
     private static final LocalDate END_2009 = LocalDate.of(2009, 12, 31);
     private static final LocalDate BEGINNING_2008 = END_2008.minusDays(365);
     private static final LocalDate BEGINNING_2009 = END_2009.minusDays(365);
 
-    private final static EarningsPerShareExtractor extractor = new EarningsPerShareExtractor(null);
-    public static final String ANNUAL_REPORT_AMENDMENT_FORM_IDENTIFIER = "10-K/A";
-
 
     /** Full-year 10-K fact with an explicit filing date as 10-K facts repeat*/
     private static CompanyConcept.Fact createFactForAnnualReport(LocalDate start, LocalDate end,
                                                                  BigDecimal val, LocalDate filed) {
-        return new CompanyConcept.Fact(start, end, val, TEN_K, filed);
+        return new CompanyConcept.Fact(start, end, val, ANNUAL_REPORT_FORM_IDENTIFIER, filed);
     }
 
     /** Any-form fact, so the form filter can be tested on its own. */
@@ -38,7 +37,7 @@ public class EarningsPerShareExtractorTest {
     /** 3-month 10-Q style period, for the period-length filter. */
     private static CompanyConcept.Fact createFactForQuarterlyReport(LocalDate start, BigDecimal val) {
         LocalDate end = start.plusMonths(3).plusDays(30);
-        return new CompanyConcept.Fact(start, end, val, TEN_K, end);
+        return new CompanyConcept.Fact(start, end, val, ANNUAL_REPORT_FORM_IDENTIFIER, end);
     }
 
     @Test
@@ -81,7 +80,7 @@ public class EarningsPerShareExtractorTest {
     void excludesQuarterlyPeriodsInsideA10K() {
         CompanyConcept.Fact quarter = new CompanyConcept.Fact(
                 LocalDate.of(2008, 10, 1), END_2008, new BigDecimal("0.50"),
-                TEN_K, LocalDate.of(2009, 2, 26));
+                ANNUAL_REPORT_FORM_IDENTIFIER, LocalDate.of(2009, 2, 26));
         Map<LocalDate, CompanyConcept.Fact> result = extractor.latestAnnualFactPerPeriod(List.of(quarter));
         assertTrue(result.isEmpty());
     }

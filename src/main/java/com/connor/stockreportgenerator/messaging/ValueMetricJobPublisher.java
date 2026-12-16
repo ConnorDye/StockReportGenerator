@@ -3,6 +3,7 @@ package com.connor.stockreportgenerator.messaging;
 import com.connor.stockreportgenerator.dto.ValueMetricReportJobMessage;
 import com.connor.stockreportgenerator.repository.OutboxMessageRepository;
 import com.connor.stockreportgenerator.repository.ValueMetricReportJobRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,19 +19,22 @@ public class ValueMetricJobPublisher {
     private final OutboxMessageRepository outbox;
     private final ValueMetricReportJobRepository jobs;
     private final JmsTemplate jms;
+    private final String deadLetterDestination;
 
     public ValueMetricJobPublisher(OutboxMessageRepository outbox,
                                    ValueMetricReportJobRepository jobs,
-                                   JmsTemplate jms) {
+                                   JmsTemplate jms,
+                                   @Value("${app.queue.dead-letter-queue}") String deadLetterQueue) {
         this.outbox = outbox;
         this.jobs = jobs;
         this.jms = jms;
+        this.deadLetterDestination = deadLetterQueue;
     }
 
     /**
      * 1. Publisher reads unsent outbox row (or gets the after-commit event)
-     * 2. jms.convertAndSend(...)          → broker accepts the message ✅
-     * 3. outbox.markSent(id)              → ❌ app crashes / DB blip / timeout here
+     * 2. jms.convertAndSend(...)          → broker accepts the message
+     * 3. outbox.markSent(id)              → app crashes / DB blip / timeout here
      * 4. Row is still "unsent"
      * 5. Poller picks it up again → sends it a second time
      * @param outboxId
@@ -44,5 +48,11 @@ public class ValueMetricJobPublisher {
             outbox.markSent(List.of(outboxId), now);
             jobs.markQueued(message.jobIdentifier(), now);
         });
+    }
+
+
+
+    public void deadLetterMessage(ValueMetricReportJobMessage message) {
+        jms.convertAndSend(deadLetterDestination, message);
     }
 }

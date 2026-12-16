@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -34,16 +35,22 @@ public class ValueMetricReportJobService {
     private final ObjectMapper mapper;
     private final OutboxMessageRepository outbox;
     private final ApplicationEventPublisher events;
+    private final Duration claimLease;
+    private final int maxRetries;
 
 
     public ValueMetricReportJobService(ValueMetricReportJobRepository jobs,
                                        @Value("${app.queue.value-metric-report}") String queue,
+                                       @Value("${app.job.lease:PT5M}") Duration lease,
+                                       @Value("#{${app.jms.max-redeliveries} + 1}") int maxRetries,
                                        ObjectMapper mapper, OutboxMessageRepository outbox, ApplicationEventPublisher events) {
         this.jobs = jobs;
         this.queue = queue;
         this.mapper = mapper;
         this.outbox = outbox;
         this.events = events;
+        this.claimLease = lease;
+        this.maxRetries = maxRetries;
     }
 
     @Transactional
@@ -51,10 +58,11 @@ public class ValueMetricReportJobService {
         jobs.markQueued(jobId, Instant.now());
     }
 
-    /** @return true if this caller now owns the job; false if it is already running or done. */
+    /** @return true if this caller now owns the job; false if it is running within its lease, done, or exhausted. */
     @Transactional
     public boolean claim(UUID jobId) {
-        return jobs.claim(jobId, Instant.now(), CLAIMABLE) == 1;
+        Instant now = Instant.now();
+        return jobs.claim(jobId, now, now.minus(claimLease), maxRetries, CLAIMABLE) == 1;
     }
 
     @Transactional
@@ -91,4 +99,11 @@ public class ValueMetricReportJobService {
     public Optional<ValueMetricReportJob> findById(UUID jobId) {
         return jobs.findById(jobId);
     }
+
+    @Transactional
+    public int releaseClaim(UUID id){
+        return jobs.releaseClaim(id);
+    }
+
+
 }

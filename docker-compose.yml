@@ -9,7 +9,7 @@ services:
       - "5432:5432"
 
   activemq:
-    image: apache/activemq-classic:5.18.3   # swap for any ActiveMQ Classic tag you prefer
+    image: apache/activemq-classic:5.18.3
     environment:
       ACTIVEMQ_CONNECTION_USER: admin
       ACTIVEMQ_CONNECTION_PASSWORD: admin
